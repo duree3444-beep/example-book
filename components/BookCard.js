@@ -1,9 +1,10 @@
 export default function BookCard({
   title,
   author,
-  rating = 0,        
+  rating = 0,
   isRead = false,
   isBest = false,
+  onToggle,
 }) {
   const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
 
@@ -15,7 +16,12 @@ export default function BookCard({
       </h3>
       <p className="author">{author}</p>
       <p className="stars">{stars}</p>
-      <p className="status">{isRead ? '✅ 다 읽음' : '📖 읽는 중'}</p>
+      <button
+        className={isRead ? 'read-btn done' : 'read-btn'}
+        onClick={onToggle}
+      >
+        {isRead ? '✅ 다 읽음' : '📖 읽는 중'}
+      </button>
     </div>
   );
 }
