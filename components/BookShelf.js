@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import BookCard from '@/components/BookCard';
+import BookForm from '@/components/BookForm';
 
 const genres = [
   { key: 'all', label: '전체' },
@@ -11,21 +12,47 @@ const genres = [
   { key: 'poem', label: '🌸 시' },
 ];
 
-export default function BookShelf({ books: initialBooks, children }) {
-  // 읽음 여부를 통계와 카드가 함께 쓰도록, 책 목록 state를 여기(공통 부모)에 둔다
-  const [books, setBooks] = useState(initialBooks);
+const STORAGE_KEY = 'my-bookshelf';
+
+export default function BookShelf({ books: initialBooks }) {
+  // 책 목록 state: 저장된 값이 있으면 불러오고, 없으면 data/books.js로 시작
+  const [books, setBooks] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : initialBooks;
+  });
   const [keyword, setKeyword] = useState('');
   const [genre, setGenre] = useState('all');
 
-  const toggleRead = (id) => {
+  // books가 바뀔 때마다 localStorage에 저장
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+  }, [books]);
+
+  function toggleRead(id) {
     setBooks(books.map((book) =>
       book.id === id ? { ...book, isRead: !book.isRead } : book
     ));
-  };
+  }
+
+  function changeRating(id, rating) {
+    setBooks(books.map((book) => (book.id === id ? { ...book, rating } : book)));
+  }
+
+  function addBook(newBook) {
+    setBooks([
+      ...books,
+      { ...newBook, id: Date.now(), rating: 0, isRead: false, isBest: false },
+    ]);
+  }
+
+  function removeBook(id) {
+    setBooks(books.filter((book) => book.id !== id));
+  }
 
   // 파생 데이터: books state로부터 계산
   const readCount = books.filter((book) => book.isRead).length;
-  const percent = Math.round((readCount / books.length) * 100);
+  const percent = books.length ? Math.round((readCount / books.length) * 100) : 0;
+  const topBooks = books.filter((book) => book.rating === 5);
 
   const filtered = books
     .filter((book) => genre === 'all' || book.genre === genre)
@@ -42,7 +69,13 @@ export default function BookShelf({ books: initialBooks, children }) {
         <div style={{ width: `${percent}%` }} />
       </div>
 
-      {children}
+      {topBooks.length > 0 && (
+        <p className="notice">
+          ⭐ 별점 5점 추천: {topBooks.map((book) => book.title).join(', ')}
+        </p>
+      )}
+
+      <BookForm onAddBook={addBook} />
 
       <input
         className="search"
@@ -74,7 +107,10 @@ export default function BookShelf({ books: initialBooks, children }) {
             <BookCard
               key={book.id}
               {...book}
-              onToggle={() => toggleRead(book.id)}
+              isCustom={!initialBooks.some((b) => b.id === book.id)}
+              onToggleRead={toggleRead}
+              onChangeRating={changeRating}
+              onRemove={removeBook}
             />
           ))}
         </div>
